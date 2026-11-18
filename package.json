@@ -3,9 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc",
+    "test": "node --test test/*.test.js",
+    "db:migrate:local": "cf d1 migrations apply plantes-db --local",
+    "db:migrate": "cf d1 migrations apply plantes-db"
+  },
+  "dependencies": {
+    "hono": "^4.6.0"
   },
   "devDependencies": {
-    "firebase-admin": "^12.6.0"
+    "@cloudflare/vite-plugin": "^2.0.0-rc.1",
+    "cf": "^1.0.0-beta.28",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
   }
 }

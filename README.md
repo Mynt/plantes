@@ -1,44 +1,85 @@
-# Identificación de plantas
+# Identificació de plantes (Profe de Jardineria)
 
-App estática (GitHub Pages) + Firebase para que el alumnado entregue
-identificaciones de plantas y el profesorado las corrija, puntúe y
-gestione listados de referencia con fotos ocultas hasta su publicación.
+App web instal·lable (PWA) perquè l'alumnat entregui identificacions de plantes amb fotos
+(des de la càmera o la galeria) i ubicació opcional, i el professorat les corregeixi, les
+puntuï i en tregui informes. Funciona en Android i iPhone, sense botiga d'apps.
 
-Ver el diseño completo en
-`docs/superpowers/specs/2026-09-23-identificacion-plantas-design.md`.
+Tot corre a Cloudflare (pla gratuït): Worker (API + web estàtica), D1 (dades) i R2 (fotos).
+No depèn de cap servei de tercers ni d'un compte concret.
+
+## Rols
+
+| Rol | Què fa |
+|---|---|
+| `sysadmin` | Crea centres i els seus administradors de dades. No veu dades d'alumnes. |
+| `school_admin` | Administrador de dades del centre: professorat, grups, alumnes, informes de tot el centre. També pot fer de professor. |
+| `teacher` | Llistats, correcció i informes dels seus grups. |
+| `student` | Entra amb un codi personal (sense correu); entrega fotos i veu la seva correcció. |
+
+Pàgines: `/` accés · `/sistema/` · `/centre/` · `/profesor/` · `/alumne/` · `/privacitat.html`.
 
 ## Estructura
 
-- `estudiante/` — formulario de entrega (libre o `?lista=CODE`)
-- `profesor/` — panel de corrección (`index.html`) y gestión de listados
-  (`listados.html`)
-- `lib/` — lógica pura, testeada con `node --test`
-- `scripts/set-teacher-claim.js` — da de alta a un profesor
+- `src/` — Worker (Hono, TypeScript). `routes/` per àrea; `access.ts` concentra els permisos.
+- `public/` — web estàtica (JS sense build). `js/geo.js` (coordenades i EXIF) té proves unitàries.
+- `migrations/` — esquema D1.
+- `cloudflare.config.ts` — configuració del projecte (sense ID de compte).
+- `test/e2e.mjs` — prova de l'API completa contra `cf dev`.
 
-## Desarrollo local
+## Desenvolupament local
 
 ```bash
 npm install
-npm test               # tests de lib/
-npx serve .             # sirve la app en http://localhost:3000
+cp .dev.vars.example .dev.vars        # omple AUTH_PEPPER i SETUP_TOKEN amb valors de prova
+npx cf dev --port 8790               # fotos a D1; amb ENABLE_R2=1 davant, R2 simulat en local
+BASE=http://localhost:8790 node scripts/migrate-local.mjs   # crea les taules locals
+npm test                              # proves unitàries (geo, EXIF, traduccions)
+BASE=http://localhost:8790 node test/e2e.mjs                 # prova completa de l'API (base buida)
+npx tsc                               # tipus
 ```
 
-## Puesta en marcha desde cero
+## Producció (Cloudflare)
 
-1. Crear un proyecto en https://console.firebase.google.com, activar
-   Authentication (Anónimo + Email/contraseña), Firestore y Storage.
-2. Copiar el `firebaseConfig` de la app web registrada a
-   `firebase-config.js`.
-3. Descargar una clave de servicio (Project settings → Service accounts)
-   como `serviceAccountKey.json` en la raíz del repo (no se sube a git).
-4. `npx firebase-tools login && npx firebase-tools use --add`
-5. `npx firebase-tools deploy --only firestore:rules,storage:rules`
-6. Crear la cuenta de profesorado en Authentication → Users, y ejecutar
-   `node scripts/set-teacher-claim.js <email>`.
-7. Activar GitHub Pages: Settings → Pages → Deploy from branch `main` /
-   `(root)`.
+Secrets (guardeu-ne una còpia segura: **si es perd `AUTH_PEPPER`, tots els codis d'alumnat deixen de funcionar**):
 
-## Privacidad
+- `AUTH_PEPPER` — clau per protegir els codis d'accés de l'alumnat.
+- `SETUP_TOKEN` — permet crear el primer administrador del sistema una sola vegada.
 
-El alumnado se identifica con alias, nunca con su nombre completo. Las
-fotos deben ser de plantas, no de personas.
+```bash
+cf auth login
+cf d1 create --name plantes-db                       # un cop; anoteu l'ID
+cf d1 migrations apply <ID-de-la-base> --dir migrations
+cf deploy --secrets-file .secrets/production.env     # .secrets/ no es puja a git
+# primer administrador (només si no hi ha cap usuari):
+curl -X POST https://<worker>.workers.dev/api/auth/setup \
+  -H 'content-type: application/json' -H 'x-requested-with: plantes' \
+  -d '{"token":"<SETUP_TOKEN>","email":"...","name":"...","password":"<mínim 10 caràcters>"}'
+```
+
+### Fotos: D1 ara, R2 després
+
+Mentre no hi ha un bucket R2 enllaçat, les fotos es guarden a D1 (taula `photo_blobs`, màxim ~1,8 MB cadascuna;
+el mòbil les redueix a uns 300 KB). L'app detecta sola quin magatzem usar. Quan s'activi R2 (cal un mètode de
+pagament al compte; no es cobra dins del pla gratuït):
+
+```bash
+cf r2 buckets create --name plantes-photos
+ENABLE_R2=1 cf deploy --secrets-file .secrets/production.env
+```
+
+Després, a `/sistema/` → «Mou les fotos a R2» passa les ja pujades a R2 (idempotent); les noves ja hi van directament.
+
+### Canviar de compte de Cloudflare
+
+Res no està lligat a un compte: `cf auth login` amb el compte nou, crear la base i repetir els
+passos de dalt. Les dades existents es poden exportar amb `cf d1 export` i les fotos copiar-se
+del bucket `plantes-photos`.
+
+## Seguretat i privacitat
+
+- Contrasenyes amb PBKDF2-SHA256; sessions amb galeta `HttpOnly` + `SameSite=Lax` + capçalera obligatòria anti-CSRF.
+- Codis d'alumnat de 8 caràcters amb HMAC (clau `AUTH_PEPPER`); no es poden recuperar, només regenerar. Límit d'intents d'inici de sessió.
+- Les fotos mai són públiques: cada lectura comprova rol, centre i grup.
+- CSP estricta i `Permissions-Policy` a `public/_headers`.
+- Esborrar un alumne elimina les seves entregues i fotos (dret de supressió).
+- `public/privacitat.html` és un **esborrany** amb camps `[entre claudàtors]` que cal completar i fer revisar pel delegat de protecció de dades del centre.
