@@ -107,7 +107,7 @@ export async function requireSession(roles) {
 		await forcePasswordChange();
 		return requireSession(roles);
 	}
-	if (!info.privacyAccepted) await askPrivacy(info.privacyVersion);
+	if (!info.privacyAccepted) await askPrivacy(info.privacyVersion, info.user.role === "student");
 	return info;
 }
 
@@ -286,17 +286,19 @@ function forcePasswordChange() {
 	});
 }
 
-function askPrivacy(version) {
+// Students are minors: they are informed, while consent comes from their guardians on paper.
+function askPrivacy(version, isStudent) {
 	return new Promise((resolve) => {
 		const body = h(
 			"div",
 			{},
-			h("p", {}, t("privacyIntro")),
+			h("p", {}, t(isStudent ? "privacyIntroStudent" : "privacyIntro")),
 			h("p", {}, h("a", { href: "/privacitat.html", target: "_blank", rel: "noopener" }, t("readPrivacy"))),
 		);
 		modal(t("privacyTitle"), body, [
+			...(isStudent ? [{ label: t("logout"), run: () => logout().then(() => true) }] : []),
 			{
-				label: t("acceptPrivacy"),
+				label: t(isStudent ? "understood" : "acceptPrivacy"),
 				primary: true,
 				required: true,
 				run: async () => {

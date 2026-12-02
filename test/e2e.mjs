@@ -181,6 +181,27 @@ for (const [sp, name] of [[sp1, "Romer"], [sp2, "Farigola"]]) {
 }
 ok(await alice("POST", `/api/student/submissions/${subId}/submit`), "submit");
 
+// --- location needs the family's authorisation (off by default) ---
+const storedPoint = async () => (await alice("GET", `/api/student/submissions/${subId}`)).data.plants[0].lat;
+const sendPoint = () =>
+	alice("PUT", `/api/student/submissions/${subId}/plants/${sp1.id}`, {
+		proposedName: "Romer",
+		lat: 41.0642,
+		lng: 1.0551,
+		geoSource: "gps",
+	});
+assert.equal(await storedPoint(), null, "location dropped without authorisation");
+r = await otherTeacher("PATCH", `/api/centre/students/${aliceRow.id}`, { locationAllowed: true });
+assert.equal(r.status, 404, "foreign teacher cannot authorise");
+ok(await teacher("PATCH", `/api/centre/students/${aliceRow.id}`, { locationAllowed: true }), "authorise");
+assert.equal((await alice("GET", "/api/auth/me")).data.user.location_allowed, 1);
+ok(await sendPoint(), "send point");
+assert.equal(await storedPoint(), 41.0642, "location stored once authorised");
+ok(await teacher("PATCH", `/api/centre/students/${aliceRow.id}`, { locationAllowed: false }), "revoke");
+assert.equal(await storedPoint(), null, "revoking erases stored locations");
+ok(await sendPoint(), "send after revoke");
+assert.equal(await storedPoint(), null, "and blocks new ones");
+
 // photo access control
 r = await alice("GET", `/api/photos/${sp1.photo}`, undefined, { raw: true });
 assert.equal(r.status, 200, "owner reads photo");

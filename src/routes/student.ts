@@ -178,7 +178,8 @@ student.put("/submissions/:id/plants/:plantId", async (c) => {
 	const source = ["gps", "exif", "manual"].includes(body.geoSource) ? body.geoSource : null;
 	const lat = num(body.lat, -90, 90);
 	const lng = num(body.lng, -180, 180);
-	const hasPoint = lat !== null && lng !== null && source !== null;
+	// Without the guardians' authorisation no position is ever stored.
+	const hasPoint = c.get("user").location_allowed === 1 && lat !== null && lng !== null && source !== null;
 	const res = await c.env.DB.prepare(
 		`UPDATE submission_plants
 		    SET proposed_name = ?, habitat = ?, notes = ?, lat = ?, lng = ?, accuracy_m = ?,

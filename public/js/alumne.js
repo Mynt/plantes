@@ -6,6 +6,7 @@ import { currentPosition, readPhotoMeta, uploadPhoto } from "./images.js";
 const info = await requireSession(["student"]);
 const app = document.getElementById("app");
 let locationConsent = info?.locationConsent ?? null; // null = never asked
+const locationAllowed = info?.user?.location_allowed === 1; // authorised by the family
 
 if (info) {
 	shell({ title: t("studentTitle"), user: info.user });
@@ -180,9 +181,9 @@ function plantCard(subId, plant, locked, refPhotoIds) {
 			try {
 				progress.textContent = t("uploading");
 				const meta = await readPhotoMeta(file);
-				if (!position && meta.position) {
+				if (locationAllowed && !position && meta.position) {
 					position = { ...meta.position, accuracyM: null, source: "exif" };
-				} else if (!position && fromCamera) {
+				} else if (locationAllowed && !position && fromCamera) {
 					const fix = await tryGps();
 					if (fix) position = { ...fix, source: "gps" };
 				}
@@ -233,6 +234,10 @@ function plantCard(subId, plant, locked, refPhotoIds) {
 	const where = h("div", { class: "location" });
 	function drawLocation() {
 		clear(where);
+		if (!locationAllowed) {
+			where.append(h("p", { class: "muted" }, t("locationNotAllowed")));
+			return;
+		}
 		if (position) {
 			where.append(
 				h("p", {}, `📍 ${position.lat.toFixed(5)}, ${position.lng.toFixed(5)} `, h("span", { class: "muted" }, `(${t(`geo_${position.source}`)})`), " ", h("a", { href: mapsLink(position.lat, position.lng), target: "_blank", rel: "noopener" }, t("openMap"))),

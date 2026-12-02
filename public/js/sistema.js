@@ -2,10 +2,13 @@ import { t } from "../i18n.js";
 import {
 	api,
 	clear,
+	colLabel,
 	confirmDialog,
 	dataTable,
+	downloadCsv,
 	fail,
 	formatDate,
+	formatGrade,
 	h,
 	modal,
 	requireSession,
@@ -64,6 +67,7 @@ async function renderSchools(panel) {
 						"div",
 						{ class: "row-actions" },
 						h("button", { class: "btn btn-secondary btn-small", type: "button", onclick: () => manageSchool(s, panel) }, t("manage")),
+						h("button", { class: "btn btn-secondary btn-small", type: "button", onclick: () => schoolReport(s) }, t("report")),
 						h(
 							"button",
 							{
@@ -181,4 +185,44 @@ async function manageSchool(school, panel) {
 			},
 		},
 	]);
+}
+
+// Aggregated scores per group (no student names), with school totals to compare schools.
+async function schoolReport(school) {
+	const data = await api("GET", `/reports/school/${school.id}`).catch(fail);
+	if (!data) return;
+	const sum = (key) => data.rows.reduce((total, r) => total + (r[key] ?? 0), 0);
+	const gradedRows = data.rows.filter((r) => r.nota_mitjana !== null);
+	const weight = gradedRows.reduce((total, r) => total + r.corregits, 0);
+	const average = weight ? gradedRows.reduce((total, r) => total + r.nota_mitjana * r.corregits, 0) / weight : null;
+	const reviewed = sum("plantes_corregides");
+	const accuracy = reviewed ? `${Math.round((sum("plantes_correctes") / reviewed) * 100)}%` : "—";
+	modal(
+		`${t("report")} — ${school.name}`,
+		h(
+			"div",
+			{},
+			h(
+				"p",
+				{},
+				`${t("avgGrade")}: `,
+				h("strong", {}, formatGrade(average)),
+				` · ${t("col_encert")}: `,
+				h("strong", {}, accuracy),
+				` · ${t("col_corregits")}: `,
+				h("strong", {}, sum("corregits")),
+			),
+			dataTable(
+				data.columns.map((c) => ({
+					label: colLabel(c),
+					render: (r) => (c.key === "nota_mitjana" ? formatGrade(r[c.key]) : (r[c.key] ?? "—")),
+				})),
+				data.rows,
+			),
+		),
+		[
+			{ label: t("downloadCsv"), run: () => (downloadCsv(`/reports/school/${school.id}`, "informe-centre.csv").catch(fail), true) },
+			{ label: t("close"), primary: true },
+		],
+	);
 }

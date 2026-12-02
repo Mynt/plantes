@@ -24,6 +24,7 @@ Pàgines: `/` accés · `/sistema/` · `/centre/` · `/profesor/` · `/alumne/` 
 - `public/` — web estàtica (JS sense build). `js/geo.js` (coordenades i EXIF) té proves unitàries.
 - `migrations/` — esquema D1.
 - `cloudflare.config.ts` — configuració del projecte (sense ID de compte).
+- `pages-proxy/` — pont de Pages per al domini propi.
 - `test/e2e.mjs` — prova de l'API completa contra `cf dev`.
 
 ## Desenvolupament local
@@ -69,6 +70,21 @@ ENABLE_R2=1 cf deploy --secrets-file .secrets/production.env
 
 Després, a `/sistema/` → «Mou les fotos a R2» passa les ja pujades a R2 (idempotent); les noves ja hi van directament.
 
+### Domini propi (plantes.profedejardineria.com)
+
+El DNS del domini és a Raiola Networks, no a Cloudflare, i un Worker només admet dominis amb DNS a Cloudflare.
+Per això hi ha un projecte de Pages, `plantes-web`, que només reenvia les peticions al Worker `plantes`
+(`pages-proxy/_worker.js`, enllaç de servei `APP`). A Raiola cal un registre `CNAME plantes → plantes-web.pages.dev`.
+
+L'app es desplega igual que sempre (`cf deploy`). El pont només cal tornar-lo a pujar si canvia:
+
+```bash
+cf pages deployments create plantes-web --manifest '{}' --worker-js @pages-proxy/_worker.js --branch main
+```
+
+En un compte nou: `cf pages create` amb l'enllaç de servei `APP` → `plantes`, el desplegament de dalt i
+`cf pages domains create plantes-web --name <subdomini>`.
+
 ### Canviar de compte de Cloudflare
 
 Res no està lligat a un compte: `cf auth login` amb el compte nou, crear la base i repetir els
@@ -81,5 +97,6 @@ del bucket `plantes-photos`.
 - Codis d'alumnat de 8 caràcters amb HMAC (clau `AUTH_PEPPER`); no es poden recuperar, només regenerar. Límit d'intents d'inici de sessió.
 - Les fotos mai són públiques: cada lectura comprova rol, centre i grup.
 - CSP estricta i `Permissions-Policy` a `public/_headers`.
+- La ubicació només es desa si el professorat marca «Ubicació autoritzada» a l'alumne (desactivada per defecte; en retirar-la s'esborren les ja desades). Es comprova també al servidor.
 - Esborrar un alumne elimina les seves entregues i fotos (dret de supressió).
 - `public/privacitat.html` és un **esborrany** amb camps `[entre claudàtors]` que cal completar i fer revisar pel delegat de protecció de dades del centre.

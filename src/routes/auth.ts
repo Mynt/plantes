@@ -22,7 +22,7 @@ import {
 	verifyPassword,
 } from "../util.ts";
 
-export const PRIVACY_VERSION = "2026-11";
+export const PRIVACY_VERSION = "2026-12";
 
 const auth = new Hono<AppEnv>();
 

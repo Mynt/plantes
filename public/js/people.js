@@ -335,6 +335,7 @@ export async function renderStudents(panel) {
 				[
 					{ label: t("alias"), render: (s) => h("strong", {}, s.name) },
 					{ label: t("lastAccess"), render: (s) => formatDate(s.last_login_at) },
+					{ label: t("locationAllowed"), render: (s) => locationToggle(s, load) },
 					{
 						label: t("status"),
 						render: (s) => h("span", { class: s.active ? "status-ok" : "status-bad" }, s.active ? t("active") : t("inactive")),
@@ -403,6 +404,26 @@ export async function renderStudents(panel) {
 		h("div", { class: "card" }, h("h2", {}, t("students")), listBox),
 	);
 	await load();
+}
+
+// Mirrors the "location" box of the family's signed authorisation form.
+function locationToggle(student, reload) {
+	const box = h("input", { type: "checkbox", checked: !!student.location_allowed, "aria-label": `${t("locationAllowed")}: ${student.name}` });
+	box.addEventListener("change", async () => {
+		const allowed = box.checked;
+		if (!allowed && !(await confirmDialog(t("confirmRevokeLocation", { name: student.name })))) {
+			box.checked = true;
+			return;
+		}
+		try {
+			await api("PATCH", `/centre/students/${student.id}`, { locationAllowed: allowed });
+			toast(t("saved"));
+		} catch (err) {
+			fail(err);
+		}
+		await reload();
+	});
+	return box;
 }
 
 function renameStudent(student, reload) {

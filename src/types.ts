@@ -14,6 +14,7 @@ export interface SessionUser {
 	email: string | null;
 	name: string;
 	must_change_password: number;
+	location_allowed: number;
 }
 
 export interface AppEnv {

@@ -18,6 +18,8 @@ const dict = {
     passwordRule: "Mínim 10 caràcters.",
     privacyTitle: "Privacitat i condicions",
     privacyIntro: "Per fer servir l'aplicació has d'acceptar la política de privacitat: només s'hi pugen fotos de plantes, la ubicació és opcional i només hi accedeixen tu i el teu professorat.",
+    privacyIntroStudent: "La teva mare, pare o tutor ha d'haver autoritzat que participis en aquesta activitat. Puja només fotos de plantes, sense persones. La ubicació és opcional. Si no tens l'autorització, surt i parla amb el teu professorat.",
+    understood: "Entesos",
     readPrivacy: "Llegeix la política de privacitat", acceptPrivacy: "L'accepto",
     // titles
     sysTitle: "Administració del sistema", centreTitle: "Administració del centre", teacherTitle: "Professorat",
@@ -88,6 +90,8 @@ const dict = {
     // report columns
     col_student: "Alumne", col_lists_assigned: "Llistats assignats", col_lists_submitted: "Llistats entregats", col_graded: "Corregits", col_avg_grade: "Nota mitjana", col_plants_correct: "Correctes", col_plants_partial: "Parcials", col_plants_incorrect: "Incorrectes", col_entrega: "Entrega", col_status: "Estat", col_grade: "Nota", col_correctes: "Plantes correctes", col_plantes: "Plantes", col_submitted_at: "Data d'entrega", col_incorrectes: "Incorrectes", col_grup: "Grup", col_curs: "Curs", col_alumnes: "Alumnes", col_corregits: "Entregues corregides", col_nota_mitjana: "Nota mitjana", col_encert: "% encert",
     photoStorage: "Emmagatzematge de fotos", photoStorageHelp: "Mentre no hi ha R2, les fotos es guarden a la base de dades. Quan R2 estigui actiu, mou-les-hi des d'aquí.", movePhotosToR2: "Mou les fotos a R2", photosRemaining: "Fotos pendents: {n}", err_r2_not_bound: "R2 encara no està actiu en aquest desplegament.",
+    locationAllowed: "Ubicació autoritzada", locationNotAllowed: "Ubicació no activada: falta l'autorització de la família.",
+    confirmRevokeLocation: "Es retirarà l'autorització de {name} i s'esborraran les ubicacions ja desades. Continuar?",
     // errors
     err_server_error: "Ha fallat alguna cosa. Torna-ho a provar.", err_invalid_credentials: "Credencials incorrectes.",
     err_too_many_attempts: "Massa intents. Espera uns minuts.", err_forbidden: "No tens permís per fer això.",
@@ -116,6 +120,8 @@ const dict = {
     passwordRule: "Mínimo 10 caracteres.",
     privacyTitle: "Privacidad y condiciones",
     privacyIntro: "Para usar la aplicación debes aceptar la política de privacidad: solo se suben fotos de plantas, la ubicación es opcional y solo acceden tú y tu profesorado.",
+    privacyIntroStudent: "Tu madre, padre o tutor debe haber autorizado que participes en esta actividad. Sube solo fotos de plantas, sin personas. La ubicación es opcional. Si no tienes la autorización, sal y habla con tu profesorado.",
+    understood: "Entendido",
     readPrivacy: "Leer la política de privacidad", acceptPrivacy: "La acepto",
     sysTitle: "Administración del sistema", centreTitle: "Administración del centro", teacherTitle: "Profesorado",
     studentTitle: "Alumnado", goTeacherPanel: "Ir al panel del profesorado", goCentrePanel: "Ir a la administración del centro",
@@ -178,6 +184,8 @@ const dict = {
     gpsDenied: "No has dado permiso de ubicación al navegador.", gpsFailed: "No he podido obtener la ubicación. Prueba al aire libre o escríbela a mano.",
     col_student: "Alumno", col_lists_assigned: "Listados asignados", col_lists_submitted: "Listados entregados", col_graded: "Corregidos", col_avg_grade: "Nota media", col_plants_correct: "Correctas", col_plants_partial: "Parciales", col_plants_incorrect: "Incorrectas", col_entrega: "Entrega", col_status: "Estado", col_grade: "Nota", col_correctes: "Plantas correctas", col_plantes: "Plantas", col_submitted_at: "Fecha de entrega", col_incorrectes: "Incorrectas", col_grup: "Grupo", col_curs: "Curso", col_alumnes: "Alumnos", col_corregits: "Entregas corregidas", col_nota_mitjana: "Nota media", col_encert: "% acierto",
     photoStorage: "Almacenamiento de fotos", photoStorageHelp: "Mientras no haya R2, las fotos se guardan en la base de datos. Cuando R2 esté activo, muévelas desde aquí.", movePhotosToR2: "Mover las fotos a R2", photosRemaining: "Fotos pendientes: {n}", err_r2_not_bound: "R2 todavía no está activo en este despliegue.",
+    locationAllowed: "Ubicación autorizada", locationNotAllowed: "Ubicación no activada: falta la autorización de la familia.",
+    confirmRevokeLocation: "Se retirará la autorización de {name} y se borrarán las ubicaciones ya guardadas. ¿Continuar?",
     err_server_error: "Algo ha fallado. Vuelve a intentarlo.", err_invalid_credentials: "Credenciales incorrectas.",
     err_too_many_attempts: "Demasiados intentos. Espera unos minutos.", err_forbidden: "No tienes permiso para hacer esto.",
     err_unauthenticated: "Hay que iniciar sesión.", err_csrf: "Solicitud no válida.", err_password_too_short: "La contraseña es demasiado corta.",

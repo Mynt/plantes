@@ -197,7 +197,7 @@ centre.get("/students", async (c) => {
 	if (ids.length === 0) return c.json({ students: [] });
 	const marks = ids.map(() => "?").join(",");
 	const { results } = await c.env.DB.prepare(
-		`SELECT s.id, s.name, s.active, s.last_login_at,
+		`SELECT s.id, s.name, s.active, s.last_login_at, s.location_allowed,
 		        GROUP_CONCAT(gm.group_id) AS group_ids
 		   FROM users s JOIN group_members gm ON gm.user_id = s.id
 		  WHERE s.role = 'student' AND s.school_id = ? AND gm.group_id IN (${marks})
@@ -266,9 +266,22 @@ centre.patch("/students/:id", async (c) => {
 		sets.push("active = ?");
 		args.push(body.active ? 1 : 0);
 	}
+	if (typeof body.locationAllowed === "boolean") {
+		sets.push("location_allowed = ?", "location_allowed_by = ?", "location_allowed_at = ?");
+		args.push(body.locationAllowed ? 1 : 0, u.id, nowIso());
+	}
 	if (sets.length) {
 		await c.env.DB.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).bind(...args, id).run();
 		if (body.active === false) await destroyUserSessions(c, id);
+	}
+	// Withdrawing the authorisation also erases the positions already stored.
+	if (body.locationAllowed === false) {
+		await c.env.DB.prepare(
+			`UPDATE submission_plants SET lat = NULL, lng = NULL, accuracy_m = NULL, geo_source = NULL
+			  WHERE submission_id IN (SELECT id FROM submissions WHERE student_id = ?)`,
+		)
+			.bind(id)
+			.run();
 	}
 	return c.json({ ok: true });
 });

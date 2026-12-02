@@ -57,7 +57,7 @@ async function loadUser(c: Context<AppEnv>): Promise<SessionUser | null> {
 	const token = getCookie(c, COOKIE);
 	if (!token) return null;
 	const row = await c.env.DB.prepare(
-		`SELECT u.id, u.role, u.school_id, u.email, u.name, u.must_change_password
+		`SELECT u.id, u.role, u.school_id, u.email, u.name, u.must_change_password, u.location_allowed
 		   FROM sessions s JOIN users u ON u.id = s.user_id
 		  WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1
 		    AND (u.school_id IS NULL OR EXISTS (SELECT 1 FROM schools sc WHERE sc.id = u.school_id AND sc.active = 1))`,
